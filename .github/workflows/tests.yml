@@ -158,7 +158,7 @@ jobs:
 
       - run: |
           sudo apt update
-          sudo apt install imagemagick 7zip libvips libvips-tools libu2f-udev
+          sudo apt install imagemagick 7zip libvips libvips-tools
           # Chrome 158 rejects the "*" origin Capybara uses to clear storage (teamcapybara/capybara#2865)
           wget --no-verbose -O /tmp/chrome.deb https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_157.0.8103.78-1_amd64.deb
           sudo apt install -y --allow-downgrades /tmp/chrome.deb

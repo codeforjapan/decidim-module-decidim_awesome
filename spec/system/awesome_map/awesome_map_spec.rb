@@ -122,6 +122,43 @@ describe "Show awesome map" do
     end
   end
 
+  context "when the proposal body has HTML" do
+    let(:html_body) { %(<p>First paragraph</p><p>Second <b>paragraph</b><img src="x" onerror="window.awesomeMapBodyRan = true"></p>) }
+    let!(:html_proposal) { create(:proposal, title: { en: "Proposal with HTML" }, body: { en: html_body }, component: proposal_component, latitude: 20, longitude: 20) }
+
+    before { visit_component }
+
+    it "shows the body as text without running it" do
+      sleep(3)
+      find("div[title='Proposal with HTML']").click
+      within ".leaflet-popup-content .description" do
+        expect(page).to have_content("First paragraph Second paragraph")
+        expect(page).to have_no_css("b")
+        expect(page).to have_no_css("img")
+      end
+      expect(page.evaluate_script("window.awesomeMapBodyRan")).to be_nil
+    end
+  end
+
+  context "when the proposal body has escaped tags" do
+    let(:escaped_body) { %(<p>Text &lt;img src=x onerror="window.awesomeMapEscapedRan = true"&gt;</p><script>window.awesomeMapScriptRan = true</script>) }
+    let!(:escaped_proposal) { create(:proposal, title: { en: "Proposal with escaped tags" }, body: { en: escaped_body }, component: proposal_component, latitude: 20, longitude: 20) }
+
+    before { visit_component }
+
+    it "shows the tags as text" do
+      sleep(3)
+      find("div[title='Proposal with escaped tags']").click
+      within ".leaflet-popup-content .description" do
+        expect(page).to have_content("<img src=x")
+        expect(page).to have_no_content("awesomeMapScriptRan")
+        expect(page).to have_no_css("img")
+      end
+      expect(page.evaluate_script("window.awesomeMapEscapedRan")).to be_nil
+      expect(page.evaluate_script("window.awesomeMapScriptRan")).to be_nil
+    end
+  end
+
   context "when the proposal has hashtags written before Decidim 0.31" do
     let!(:hashtag_proposal) { create(:proposal, title: { en: "Proposal with hashtags" }, body: { en: "<p>Body text gid://decidim-app/Decidim::Hashtag/1/_park</p>" }, component: proposal_component, latitude: 20, longitude: 20) }
 

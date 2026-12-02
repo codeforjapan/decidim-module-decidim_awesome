@@ -66,7 +66,7 @@ export default class Fetcher {
     // Hashtags were removed in Decidim 0.31, so they are not collected from the texts
     node.hashtags = [];
     node.title.translation = title;
-    node.body.translation = this.truncate(this.removeHashtags(body));
+    node.body.translation = this.truncate(this.htmlToText(this.removeHashtags(body)));
     // console.log("decorateNode", node.title.translation, "BODY", body, "translation", node.body.translation, node.hashtags)
     node.link = `${this.controller.component.url}/${node.id}`;
   }
@@ -136,8 +136,20 @@ export default class Fetcher {
 
   }
 
-  truncate(html) {
-    return $.truncate(html, this.config);
+  // The body is HTML written by participants: read it without running it and keep only the text
+  htmlToText(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.body.querySelectorAll("script, style, template, noscript").forEach((el) => el.remove());
+    doc.body.querySelectorAll("br, hr, p, div, li, h1, h2, h3, h4, h5, h6, blockquote, pre, tr, td, th").forEach((el) => el.append(" "));
+    return doc.body.textContent.replace(/\s+/g, " ").trim();
+  }
+
+  truncate(text) {
+    const chars = Array.from(text);
+    if (chars.length <= this.config.length) {
+      return text;
+    }
+    return `${chars.slice(0, this.config.length).join("").trimEnd()}…`;
   }
 
   formatDateRange(startDate, endDate) {

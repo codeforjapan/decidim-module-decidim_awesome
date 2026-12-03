@@ -1,5 +1,10 @@
 import ApiFetcher from "src/decidim/decidim_awesome/awesome_map/api/api_fetcher";
 
+// Elements that start a new line when rendered
+const BLOCK_ELEMENTS = "address, article, aside, blockquote, br, caption, dd, details, div, dl, dt, " +
+  "fieldset, figcaption, figure, footer, form, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, " +
+  "ol, p, pre, section, summary, table, td, th, tr, ul";
+
 export default class Fetcher {
   constructor(controller) {
     this.controller = controller;
@@ -140,8 +145,11 @@ export default class Fetcher {
   htmlToText(html) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     doc.body.querySelectorAll("script, style, template, noscript").forEach((el) => el.remove());
-    doc.body.querySelectorAll("br, hr, p, div, li, h1, h2, h3, h4, h5, h6, blockquote, pre, tr, td, th").forEach((el) => el.append(" "));
-    return doc.body.textContent.replace(/\s+/g, " ").trim();
+    doc.body.querySelectorAll(BLOCK_ELEMENTS).forEach((el) => {
+      el.before(" ");
+      el.after(" ");
+    });
+    return doc.body.textContent.replace(/[ \t\n\r\f]+/g, " ").trim();
   }
 
   truncate(text) {

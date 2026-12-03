@@ -1,5 +1,10 @@
 import ApiFetcher from "src/decidim/decidim_awesome/awesome_map/api/api_fetcher";
 
+// Elements that start a new line when rendered
+const BLOCK_ELEMENTS = "address, article, aside, blockquote, br, caption, dd, details, div, dl, dt, " +
+  "fieldset, figcaption, figure, footer, form, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, " +
+  "ol, p, pre, section, summary, table, td, th, tr, ul";
+
 export default class Fetcher {
   constructor(controller) {
     this.controller = controller;
@@ -66,7 +71,7 @@ export default class Fetcher {
     // Hashtags were removed in Decidim 0.31, so they are not collected from the texts
     node.hashtags = [];
     node.title.translation = title;
-    node.body.translation = this.truncate(this.removeHashtags(body));
+    node.body.translation = this.truncate(this.htmlToText(this.removeHashtags(body)));
     // console.log("decorateNode", node.title.translation, "BODY", body, "translation", node.body.translation, node.hashtags)
     node.link = `${this.controller.component.url}/${node.id}`;
   }
@@ -136,8 +141,23 @@ export default class Fetcher {
 
   }
 
-  truncate(html) {
-    return $.truncate(html, this.config);
+  // The body is HTML written by participants: read it without running it and keep only the text
+  htmlToText(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.body.querySelectorAll("script, style, template, noscript").forEach((el) => el.remove());
+    doc.body.querySelectorAll(BLOCK_ELEMENTS).forEach((el) => {
+      el.before(" ");
+      el.after(" ");
+    });
+    return doc.body.textContent.replace(/[ \t\n\r\f]+/g, " ").trim();
+  }
+
+  truncate(text) {
+    const chars = Array.from(text);
+    if (chars.length <= this.config.length) {
+      return text;
+    }
+    return `${chars.slice(0, this.config.length).join("").trimEnd()}…`;
   }
 
   formatDateRange(startDate, endDate) {
